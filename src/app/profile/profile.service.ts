@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 interface User {
   id: number;
@@ -15,7 +16,7 @@ interface User {
   providedIn: 'root'
 })
 export class ProfileService {
-  private apiUrl = 'http://localhost:8080/profile';
+  private apiUrl = `${environment.apiUrl}/profile`;
 
   constructor(private http: HttpClient) {}
 
