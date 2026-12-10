@@ -53,8 +53,7 @@ export class LoginComponent implements OnInit {
     this.loginService.login(this.username, this.password).subscribe(
       (response: any) => {
         this.loading = false;
-        console.log('Login bem-sucedido!', response);
-        localStorage.setItem('token', response.token); // Armazena o token
+        this.authService.saveTokens(response);
         if (this.rememberMe) {
           localStorage.setItem('rememberMe', 'true'); // Armazena a preferência de "Lembrar-me"
         }
@@ -75,6 +74,8 @@ export class LoginComponent implements OnInit {
           errorDetail = 'Credenciais inválidas. Verifique seu nome de usuário e senha.';
         } else if (error.status === 400) {
           errorDetail = 'Por favor, preencha todos os campos corretamente.';
+        } else if (error.status === 429) {
+          errorDetail = error.error?.detail ?? 'Muitas tentativas. Aguarde um pouco e tente de novo.';
         }
         this.messageService.add({
           severity: 'error',
