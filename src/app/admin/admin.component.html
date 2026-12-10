@@ -1,0 +1,83 @@
+<p-toast></p-toast>
+
+<div class="page-header">
+  <h2>Painel admin</h2>
+  <p-button icon="pi pi-refresh" label="Atualizar" [text]="true" (onClick)="refresh()"></p-button>
+</div>
+
+<div class="cards" *ngIf="metrics" data-testid="metricas">
+  <div class="card"><span>Usuários ativos</span><strong>{{ metrics.activeUsers }}</strong><small>de {{ metrics.totalUsers }}</small></div>
+  <div class="card"><span>Horas no mês</span><strong>{{ metrics.hoursThisMonth | number: '1.0-1' }}</strong>
+    <small>mês passado: {{ metrics.hoursLastMonth | number: '1.0-1' }}</small></div>
+  <div class="card"><span>Faturado mês passado</span><strong>{{ metrics.billedLastMonth | currency: 'BRL' }}</strong></div>
+  <div class="card" [class.alert]="metrics.outboxPending > 0">
+    <span>Eventos aguardando Kafka</span><strong>{{ metrics.outboxPending }}</strong><small>outbox</small></div>
+</div>
+
+<div class="charts" *ngIf="metrics">
+  <div class="chart"><h4>Faturas por status</h4><p-chart type="doughnut" [data]="invoiceChart" [options]="doughnutOptions" height="220px"></p-chart></div>
+  <div class="chart"><h4>Projetos por status</h4><p-chart type="bar" [data]="projectChart" [options]="barOptions" height="220px"></p-chart></div>
+</div>
+
+<p-tabView>
+  <p-tabPanel header="Auditoria">
+    <div class="filters">
+      <input pInputText placeholder="Quem (login)" [(ngModel)]="actorFilter" (keyup.enter)="loadAudit({ first: 0, rows: auditRows })" />
+      <input pInputText placeholder="Entidade (ex.: FATURA)" [(ngModel)]="entityFilter" (keyup.enter)="loadAudit({ first: 0, rows: auditRows })" />
+      <p-button icon="pi pi-search" (onClick)="loadAudit({ first: 0, rows: auditRows })"></p-button>
+    </div>
+    <p-table [value]="audit" [lazy]="true" (onLazyLoad)="loadAudit($event)" [paginator]="true" [rows]="auditRows"
+      [totalRecords]="auditTotal" [loading]="auditLoading" styleClass="p-datatable-sm" data-testid="auditoria">
+      <ng-template pTemplate="header">
+        <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Registro</th><th>Request</th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-a>
+        <tr>
+          <td>{{ a.occurredAt | date: 'dd/MM HH:mm:ss' }}</td>
+          <td>{{ a.actor }}</td>
+          <td>{{ a.action }}</td>
+          <td>{{ a.entity }} #{{ a.entityId }}</td>
+          <td class="mono">{{ a.requestId?.slice(0, 8) }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-tabPanel>
+
+  <p-tabPanel header="Eventos (outbox → Kafka)">
+    <p-table [value]="events" styleClass="p-datatable-sm" [paginator]="true" [rows]="15">
+      <ng-template pTemplate="header">
+        <tr><th>Criado</th><th>Evento</th><th>Fatura</th><th>Publicado</th><th>Tentativas</th><th>Erro</th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-e>
+        <tr>
+          <td>{{ e.createdAt | date: 'dd/MM HH:mm:ss' }}</td>
+          <td>{{ e.eventType }}</td>
+          <td>#{{ e.aggregateId }}</td>
+          <td>{{ e.publishedAt ? (e.publishedAt | date: 'HH:mm:ss') : 'pendente' }}</td>
+          <td>{{ e.attempts }}</td>
+          <td class="error">{{ e.lastError }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-tabPanel>
+
+  <p-tabPanel header="Jobs">
+    <div class="job">
+      <div>
+        <h4>Fechamento mensal</h4>
+        <p>Roda sozinho todo dia 1º às 3h. Fecha o mês de todo cliente com hora lançada que ainda não tem fatura.</p>
+      </div>
+      <div class="filters">
+        <input pInputText type="month" [(ngModel)]="closingMonth" aria-label="Mês" />
+        <p-button label="Rodar agora" icon="pi pi-play" [loading]="runningJob" (onClick)="runClosing()" data-testid="rodar-fechamento"></p-button>
+      </div>
+    </div>
+    <div class="job">
+      <div>
+        <h4>Alerta de prazo</h4>
+        <p>Roda todo dia às 8h e avisa por e-mail quem tem tarefa vencendo nos próximos dias.</p>
+      </div>
+      <p-button label="Rodar agora" icon="pi pi-play" severity="secondary" (onClick)="runAlerts()"></p-button>
+    </div>
+  </p-tabPanel>
+</p-tabView>

@@ -26,6 +26,9 @@ const routes: Routes = [
       { path: 'projects', component: ProjectComponent, canActivate: [RoleGuard], data: { roles: ['MANAGER', 'ADMIN'] } },
       { path: 'users', component: UsersComponent, canActivate: [RoleGuard], data: { roles: ['ADMIN'] } },
       { path: 'time-entry', component: TimeEntryComponent, canActivate: [RoleGuard], data: { roles: ['USER', 'MANAGER', 'ADMIN'] } },
+      { path: 'clients', loadChildren: () => import('./clients/clients.module').then(m => m.ClientsModule), canActivate: [RoleGuard], data: { roles: ['MANAGER', 'ADMIN'] } },
+      { path: 'invoices', loadChildren: () => import('./invoices/invoices.module').then(m => m.InvoicesModule), canActivate: [RoleGuard], data: { roles: ['MANAGER', 'ADMIN'] } },
+      { path: 'admin', loadChildren: () => import('./admin/admin.module').then(m => m.AdminModule), canActivate: [RoleGuard], data: { roles: ['ADMIN'] } },
       { path: '**', component: NotFoundComponent } // Protegido também
     ],
   },
