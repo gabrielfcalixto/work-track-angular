@@ -1,0 +1,66 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="page-header">
+  <h2>Clientes</h2>
+  <p-button label="Novo cliente" icon="pi pi-plus" (onClick)="openNew()" data-testid="novo-cliente"></p-button>
+</div>
+
+<p-table #dt [value]="clients" [paginator]="true" [rows]="10" dataKey="id"
+  [globalFilterFields]="['name', 'razaoSocial', 'cnpj', 'cpf', 'email']">
+  <ng-template pTemplate="caption">
+    <span class="p-input-icon-left">
+      <i class="pi pi-search"></i>
+      <input pInputText type="text" placeholder="Buscar cliente" data-testid="busca-cliente"
+        (input)="dt.filterGlobal($any($event.target).value, 'contains')" />
+    </span>
+  </ng-template>
+  <ng-template pTemplate="header">
+    <tr>
+      <th pSortableColumn="name">Nome <p-sortIcon field="name"></p-sortIcon></th>
+      <th>Documento</th>
+      <th>E-mail</th>
+      <th>Telefone</th>
+      <th style="width: 8rem"></th>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="body" let-client>
+    <tr>
+      <td>{{ client.name }}<div class="muted">{{ client.razaoSocial }}</div></td>
+      <td>{{ documento(client) }}</td>
+      <td>{{ client.email }}</td>
+      <td>{{ client.phone }}</td>
+      <td>
+        <p-button icon="pi pi-pencil" [text]="true" (onClick)="edit(client)"></p-button>
+        <p-button icon="pi pi-trash" [text]="true" severity="danger" (onClick)="remove(client)"></p-button>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="emptymessage">
+    <tr><td colspan="5">Nenhum cliente cadastrado ainda.</td></tr>
+  </ng-template>
+</p-table>
+
+<p-dialog [(visible)]="dialogVisible" [header]="form.id ? 'Editar cliente' : 'Novo cliente'" [modal]="true"
+  [style]="{ width: '32rem' }">
+  <div class="form-grid">
+    <label for="c-name">Nome</label>
+    <input id="c-name" pInputText [(ngModel)]="form.name" />
+    <label for="c-razao">Razão social</label>
+    <input id="c-razao" pInputText [(ngModel)]="form.razaoSocial" />
+    <label for="c-cnpj">CNPJ</label>
+    <input id="c-cnpj" pInputText [(ngModel)]="form.cnpj" placeholder="só para empresa" />
+    <label for="c-cpf">CPF</label>
+    <input id="c-cpf" pInputText [(ngModel)]="form.cpf" placeholder="se for pessoa física" />
+    <label for="c-email">E-mail (recebe a fatura)</label>
+    <input id="c-email" pInputText [(ngModel)]="form.email" />
+    <label for="c-phone">Telefone</label>
+    <input id="c-phone" pInputText [(ngModel)]="form.phone" />
+    <label for="c-address">Endereço</label>
+    <input id="c-address" pInputText [(ngModel)]="form.address" />
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancelar" [text]="true" (onClick)="dialogVisible = false"></p-button>
+    <p-button label="Salvar" icon="pi pi-check" [loading]="saving" (onClick)="save()" data-testid="salvar-cliente"></p-button>
+  </ng-template>
+</p-dialog>
