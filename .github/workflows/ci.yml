@@ -33,11 +33,26 @@ jobs:
         with:
           path: work-track-angular
 
+      # Se a API tiver um branch com o mesmo nome deste PR, testa contra ele.
+      # Assim uma mudança que mexe nos dois repositórios dá pra testar antes do merge.
+      - name: Escolhe o branch da API
+        id: api
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+          INPUT_REF: ${{ inputs.api_ref }}
+        run: |
+          ref="${INPUT_REF:-main}"
+          if [ -n "$PR_BRANCH" ] && git ls-remote --exit-code --heads https://github.com/gabrielfcalixto/work-track-api.git "$PR_BRANCH" > /dev/null; then
+            ref="$PR_BRANCH"
+          fi
+          echo "API em: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       # o E2E roda contra a stack de verdade, então baixa a API também
       - uses: actions/checkout@v4
         with:
           repository: gabrielfcalixto/work-track-api
-          ref: ${{ inputs.api_ref || 'main' }}
+          ref: ${{ steps.api.outputs.ref }}
           path: work-track-api
 
       - name: Gera o .env da API (segredos descartáveis, só pra esse job)
