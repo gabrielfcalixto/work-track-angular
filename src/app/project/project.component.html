@@ -80,8 +80,20 @@
       </p-dropdown>
     </div>
     <div class="p-field">
-      <label for="clientId">ID do Cliente</label>
-      <input id="clientId" type="number" [(ngModel)]="newProject.clientId" pInputText />
+      <label for="clientId">Cliente</label>
+      <p-dropdown
+        id="clientId"
+        [(ngModel)]="newProject.clientId"
+        [options]="clients"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Selecione o cliente"
+        appendTo="body">
+      </p-dropdown>
+    </div>
+    <div class="p-field">
+      <label for="hourlyRate">Valor da hora (R$)</label>
+      <input id="hourlyRate" type="number" step="0.01" [(ngModel)]="newProject.hourlyRate" pInputText />
     </div>
     <div class="p-field">
       <label for="teamMemberIds">Membros da Equipe</label>
@@ -140,6 +152,8 @@
       <div class="p-field">
         <label for="hours">Horas</label>
         <input id="hours" type="number" [(ngModel)]="selectedProject.hours" pInputText *ngIf="selectedProject" />
+        <label for="editHourlyRate">Valor da hora (R$)</label>
+        <input id="editHourlyRate" type="number" step="0.01" [(ngModel)]="selectedProject.hourlyRate" pInputText *ngIf="selectedProject" />
       </div>
 
       <div *ngIf="selectedProject" class="p-field">

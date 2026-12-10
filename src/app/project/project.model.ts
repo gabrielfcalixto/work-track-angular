@@ -9,4 +9,5 @@ export interface Project {
   teamMemberIds: number[];  // lista de IDs de membros da equipe
   startDate: string;
   deadline: string;
+  hourlyRate?: number; // valor da hora cobrado do cliente, usado no faturamento
 }

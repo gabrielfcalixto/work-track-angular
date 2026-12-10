@@ -1,0 +1,8 @@
+:host { display: block; padding: 0 1.5rem 1.5rem; }
+.filters { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.num { text-align: right; }
+.error { color: var(--red-500, #d33); font-size: .8rem; }
+.muted { opacity: .7; margin-left: .5rem; }
+.preview { margin-top: 1rem; }
+.total { text-align: right; margin-top: .75rem; }
+.timeline { padding-left: 1.2rem; line-height: 1.8; }
