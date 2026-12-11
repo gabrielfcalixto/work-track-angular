@@ -1,0 +1,31 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # /api/invoices -> ${API_URL}/invoices. Mesma origem pro navegador, então não precisa de CORS.
+  location /api/ {
+    proxy_pass ${API_URL}/;
+    # Precisa repassar host E porta. Sem isso o Spring compara Origin localhost:8081 com
+    # localhost:80, acha que é cross-origin e responde 403 no login (aconteceu no primeiro teste).
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Prefix /api;
+  }
+
+  # rotas do Angular: qualquer caminho que não é arquivo volta pro index.html
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+
+  # arquivos com hash no nome podem ficar em cache pra sempre; o index.html não
+  location ~* \.(js|css|woff2?|png|svg|ico)$ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+  }
+  location = /index.html {
+    add_header Cache-Control "no-cache";
+  }
+}

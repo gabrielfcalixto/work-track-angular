@@ -1,108 +1,111 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, finalize, shareReplay, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+export interface TokenResponse {
+  token: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+const ACCESS_KEY = 'token';
+const REFRESH_KEY = 'refreshToken';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private loggedUser: { id: number | null; name: string; email: string } = { id: null, name: '', email: '' };
-  private apiUrl = 'http://localhost:8080/auth'; // URL do seu backend
-
+  private apiUrl = `${environment.apiUrl}/auth`;
+  // se várias requisições tomarem 401 juntas, só uma chama o /refresh e as outras esperam
+  private refreshInFlight$: Observable<TokenResponse> | null = null;
 
   constructor(private router: Router, private http: HttpClient) {}
 
-  /**
-   * Obtém os dados do usuário logado a partir do token armazenado.
-   */
-  getLoggedUser(): any {
-    const token = localStorage.getItem('token');
-    console.log('Token armazenado:', token); // Verifique se há um token
-
-    if (!token) return null;
-
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1])); // Decodifica o token
-      console.log('Payload decodificado:', payload); // Verifique se o payload tem `id` e `role`
-
-      if (!payload || !payload.id || !payload.role) return null;
-
-      return {
-        id: payload.id,
-        name: payload.name,
-        email: payload.email,
-        role: payload.role,  // Pegando o campo "role"
-        username: payload.sub, // Certifique-se de que "sub" seja o nome de usuário
-        joinDate: payload.joinDate
-      };
-    } catch (error) {
-      console.error('Erro ao decodificar o token:', error);
-      return null;
-    }
+  saveTokens(tokens: TokenResponse): void {
+    localStorage.setItem(ACCESS_KEY, tokens.token);
+    localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
   }
+
+  getAccessToken(): string | null {
+    return localStorage.getItem(ACCESS_KEY);
+  }
+
+  refresh(): Observable<TokenResponse> {
+    if (!this.refreshInFlight$) {
+      const refreshToken = localStorage.getItem(REFRESH_KEY) ?? '';
+      this.refreshInFlight$ = this.http
+        .post<TokenResponse>(`${this.apiUrl}/refresh`, { refreshToken })
+        .pipe(
+          tap(tokens => this.saveTokens(tokens)),
+          finalize(() => (this.refreshInFlight$ = null)),
+          shareReplay(1)
+        );
+    }
+    return this.refreshInFlight$;
+  }
+
+  getLoggedUser(): any {
+    const payload = this.decode();
+    if (!payload?.id || !payload?.role) return null;
+    return {
+      id: payload.id,
+      name: payload.name,
+      email: payload.email,
+      role: payload.role,
+      username: payload.sub,
+      joinDate: payload.joinDate
+    };
+  }
+
   getUserId(): number | null {
-    const loggedUser = this.getLoggedUser();
-    return loggedUser ? loggedUser.id : null;
+    return this.getLoggedUser()?.id ?? null;
   }
 
   getUserRole(): string | null {
-  const token = localStorage.getItem('token');
-  if (!token) return null;
-
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.role || null;  // Supondo que o backend inclua "role" no payload do token
-  } catch (error) {
-    console.error('Erro ao decodificar o token:', error);
-    return null;
+    return this.decode()?.role ?? null;
   }
-}
 
+  hasRole(...roles: string[]): boolean {
+    const role = this.getUserRole();
+    return !!role && roles.includes(role);
+  }
 
-  /**
-   * Remove o token e redireciona para a tela de login.
-   */
   logout(): void {
-    localStorage.removeItem('token');
+    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    if (refreshToken) {
+      // revoga no servidor; se falhar, tudo bem, o token expira sozinho
+      this.http.post(`${this.apiUrl}/logout`, { refreshToken }).subscribe({ error: () => {} });
+    }
+    localStorage.removeItem(ACCESS_KEY);
+    localStorage.removeItem(REFRESH_KEY);
     this.router.navigate(['/login']);
   }
 
-  /**
-   * Verifica se o token armazenado está expirado.
-   */
+  /** Sessão continua válida se houver refresh token, mesmo com o access token vencido. */
   isTokenExpired(): boolean {
-    const token = localStorage.getItem('token');
-    if (!token) return true;
-
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const expirationDate = new Date(payload.exp * 1000);
-      return expirationDate < new Date();
-    } catch (error) {
-      console.error('Erro ao verificar expiração do token:', error);
-      return true;
-    }
+    if (localStorage.getItem(REFRESH_KEY)) return false;
+    const payload = this.decode();
+    return !payload || payload.exp * 1000 < Date.now();
   }
 
-    // Método para solicitar o código de reset de senha
-    generatePasswordResetCode(email: string): Observable<any> {
-      return this.http.post(`${this.apiUrl}/generate-reset-code`, { email });
+  generatePasswordResetCode(email: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/generate-reset-code`, { email });
+  }
+
+  resetPassword(email: string, code: string, newPassword: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/reset-password`, { email, code, newPassword });
+  }
+
+  private decode(): any {
+    const token = this.getAccessToken();
+    if (!token) return null;
+    try {
+      const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(decodeURIComponent(escape(atob(base64))));
+    } catch {
+      return null;
     }
-
-
-    // Método para redefinir a senha
-    resetPassword(email: string, code: string, newPassword: string): Observable<any> {
-      const body = {
-        email: email,
-        code: code,
-        newPassword: newPassword
-      };
-
-      return this.http.post(`${this.apiUrl}/reset-password`, body);
-    }
-
-
+  }
 }
-
-

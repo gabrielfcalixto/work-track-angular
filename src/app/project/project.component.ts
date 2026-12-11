@@ -7,6 +7,8 @@ import { Project } from './project.model';
 import { ProjectService } from './project.service';
 import { Users } from '../users/users.model';
 import { LoadingService } from '../loading/loading.service';
+import { Client } from '../clients/client.model';
+import { ClientsService } from '../clients/clients.service';
 
 
 @Component({
@@ -18,6 +20,7 @@ import { LoadingService } from '../loading/loading.service';
 export class ProjectComponent implements OnInit {
   projects: Project[] = [];
   users: Users[] = []; // Lista de usuários
+  clients: Client[] = [];
   selectedProject: Project = {} as Project;
   displayAddDialog = false;
   displayEditDialog = false;
@@ -48,12 +51,14 @@ export class ProjectComponent implements OnInit {
     private confirmationService: ConfirmationService,
     private messageService: MessageService,
     private userService: UsersService,
-    private loadingService: LoadingService
+    private loadingService: LoadingService,
+    private clientsService: ClientsService
   ) {}
 
   ngOnInit() {
     this.loadProject();
     this.loadUsers();
+    this.clientsService.list().subscribe(clients => (this.clients = clients));
   }
   loadProject() {
     this.loadingService.show();

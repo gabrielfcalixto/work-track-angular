@@ -112,3 +112,9 @@ body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
+
+/* páginas novas (clientes, faturas, admin) */
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem; flex-wrap: wrap; }
+.form-grid { display: grid; grid-template-columns: 1fr; gap: .35rem; }
+.form-grid label { font-size: .85rem; margin-top: .5rem; }
+.form-grid input, .form-grid .p-dropdown, .form-grid .p-calendar { width: 100%; }

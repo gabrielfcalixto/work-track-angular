@@ -1,0 +1,117 @@
+<p-toast></p-toast>
+
+<div class="page-header">
+  <h2>Faturamento</h2>
+  <div class="filters">
+    <p-dropdown [options]="statusOptions" [(ngModel)]="statusFilter" optionLabel="label" optionValue="value"
+      placeholder="Todos os status" [showClear]="true" (onChange)="load()"></p-dropdown>
+    <input pInputText type="month" [(ngModel)]="monthFilter" (change)="load()" aria-label="Competência" />
+    <p-button label="Fechar mês" icon="pi pi-calculator" (onClick)="openClose()" data-testid="abrir-fechamento"></p-button>
+  </div>
+</div>
+
+<p-table [value]="invoices" [paginator]="true" [rows]="10" dataKey="id" data-testid="tabela-faturas">
+  <ng-template pTemplate="header">
+    <tr>
+      <th>#</th>
+      <th>Cliente</th>
+      <th>Competência</th>
+      <th class="num">Horas</th>
+      <th class="num">Valor</th>
+      <th>Status</th>
+      <th>NFS-e</th>
+      <th style="width: 10rem"></th>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="body" let-inv>
+    <tr [attr.data-testid]="'fatura-' + inv.id">
+      <td>{{ inv.id }}</td>
+      <td>{{ inv.clientName }}</td>
+      <td>{{ inv.referenceMonth }}</td>
+      <td class="num">{{ inv.totalHours | number: '1.2-2' }}</td>
+      <td class="num">{{ inv.amount | currency: 'BRL' }}</td>
+      <td>
+        <p-tag [value]="label(inv.status)" [severity]="severity(inv.status)" [attr.data-status]="inv.status"></p-tag>
+        <div class="error" *ngIf="inv.nfseError">{{ inv.nfseError }}</div>
+      </td>
+      <td>{{ inv.nfseNumber ?? '—' }}</td>
+      <td>
+        <p-button icon="pi pi-eye" [text]="true" pTooltip="Detalhes" (onClick)="openDetail(inv)"></p-button>
+        <p-button icon="pi pi-file-pdf" [text]="true" pTooltip="Baixar PDF" (onClick)="downloadPdf(inv)"></p-button>
+        <p-button *ngIf="isAdmin && inv.status === 'NFSE_ERRO'" icon="pi pi-refresh" [text]="true" severity="danger"
+          pTooltip="Reprocessar NFS-e" (onClick)="retry(inv)"></p-button>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="emptymessage">
+    <tr><td colspan="8">Nenhuma fatura por aqui.</td></tr>
+  </ng-template>
+</p-table>
+
+<!-- fechamento -->
+<p-dialog [(visible)]="closeVisible" header="Fechar mês" [modal]="true" [style]="{ width: '40rem' }">
+  <div class="form-grid">
+    <label for="f-cliente">Cliente</label>
+    <p-dropdown inputId="f-cliente" [options]="clients" [(ngModel)]="closeClientId" optionLabel="name" optionValue="id"
+      placeholder="Selecione" appendTo="body" (onChange)="loadPreview()" data-testid="fechamento-cliente"></p-dropdown>
+    <label for="f-mes">Competência</label>
+    <input id="f-mes" pInputText type="month" [(ngModel)]="closeMonth" (change)="loadPreview()" />
+  </div>
+
+  <div *ngIf="preview" class="preview" data-testid="previa">
+    <p-table [value]="preview.items" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr><th>Projeto</th><th class="num">Horas</th><th class="num">R$/h</th><th class="num">Total</th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td>{{ item.projectName }}</td>
+          <td class="num">{{ item.hours | number: '1.2-2' }}</td>
+          <td class="num">{{ item.hourlyRate | currency: 'BRL' }}</td>
+          <td class="num">{{ item.amount | currency: 'BRL' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="4">Nenhuma hora lançada nesse mês.</td></tr>
+      </ng-template>
+    </p-table>
+    <p class="total">Total: <strong>{{ preview.amount | currency: 'BRL' }}</strong>
+      <span class="muted">(ISS {{ preview.issAmount | currency: 'BRL' }})</span></p>
+    <p class="error" *ngIf="preview.alreadyClosed">Esse mês já foi fechado para esse cliente.</p>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancelar" [text]="true" (onClick)="closeVisible = false"></p-button>
+    <p-button label="Confirmar fechamento" icon="pi pi-check" [loading]="closing"
+      [disabled]="!preview || !preview.items.length || preview.alreadyClosed" (onClick)="confirmClose()"
+      data-testid="confirmar-fechamento"></p-button>
+  </ng-template>
+</p-dialog>
+
+<!-- detalhes -->
+<p-dialog [visible]="!!detail" (visibleChange)="detail = null" [header]="'Fatura ' + detail?.id" [modal]="true"
+  [style]="{ width: '40rem' }">
+  <ng-container *ngIf="detail">
+    <p><strong>{{ detail.clientName }}</strong> • competência {{ detail.referenceMonth }}</p>
+    <ul class="timeline">
+      <li>Fechada por {{ detail.closedBy }} em {{ detail.closedAt | date: 'dd/MM/yyyy HH:mm' }}</li>
+      <li *ngIf="detail.nfseIssuedAt">NFS-e {{ detail.nfseNumber }} emitida em {{ detail.nfseIssuedAt | date: 'dd/MM/yyyy HH:mm' }}
+        (código {{ detail.nfseVerificationCode }})</li>
+      <li *ngIf="detail.sentAt">Enviada ao cliente em {{ detail.sentAt | date: 'dd/MM/yyyy HH:mm' }}</li>
+      <li *ngIf="detail.nfseError" class="error">{{ detail.nfseError }}</li>
+    </ul>
+    <p-table [value]="detail.items" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr><th>Projeto</th><th class="num">Horas</th><th class="num">R$/h</th><th class="num">Total</th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td>{{ item.projectName }}</td>
+          <td class="num">{{ item.hours | number: '1.2-2' }}</td>
+          <td class="num">{{ item.hourlyRate | currency: 'BRL' }}</td>
+          <td class="num">{{ item.amount | currency: 'BRL' }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </ng-container>
+</p-dialog>

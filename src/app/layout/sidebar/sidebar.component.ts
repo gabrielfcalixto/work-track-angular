@@ -16,7 +16,6 @@ export class SidebarComponent {
 
   constructor(private router: Router, private authService: AuthService) {
     this.user = this.authService.getLoggedUser(); // Pega o usuário logado
-    console.log('Usuário logado:', this.user);
 
     // Define os itens do menu com as roles permitidas
     const menuItems = [
@@ -24,7 +23,10 @@ export class SidebarComponent {
       { label: 'Projetos', link: '/projects', icon: 'pi pi-folder', roles: ['MANAGER', 'ADMIN'] },
       { label: 'Tarefas', link: '/tasks', icon: 'pi pi-list', roles: ['MANAGER', 'ADMIN'] },
       { label: 'Lançamento', link: '/time-entry', icon: 'pi pi-clock', roles: ['USER', 'MANAGER', 'ADMIN'] },
+      { label: 'Clientes', link: '/clients', icon: 'pi pi-briefcase', roles: ['MANAGER', 'ADMIN'] },
+      { label: 'Faturamento', link: '/invoices', icon: 'pi pi-receipt', roles: ['MANAGER', 'ADMIN'] },
       { label: 'Usuários', link: '/users', icon: 'pi pi-users', roles: ['ADMIN'] },
+      { label: 'Painel admin', link: '/admin', icon: 'pi pi-chart-bar', roles: ['ADMIN'] },
       { label: 'Perfil', link: '/profile', icon: 'pi pi-user', roles: ['USER', 'MANAGER', 'ADMIN'] },
     ];
 

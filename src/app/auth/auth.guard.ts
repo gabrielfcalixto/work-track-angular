@@ -10,7 +10,7 @@ export class AuthGuard implements CanActivate {
   constructor(private router: Router, private authService: AuthService) {}
 
   canActivate(): boolean {
-    const token = localStorage.getItem('token');
+    const token = this.authService.getAccessToken();
     if (token && !this.authService.isTokenExpired()) {
       return true; // Permite o acesso à rota
     } else {

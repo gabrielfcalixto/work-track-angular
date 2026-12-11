@@ -1,4 +1,6 @@
-import { NgModule } from '@angular/core';
+import { DEFAULT_CURRENCY_CODE, LOCALE_ID, NgModule } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localePt from '@angular/common/locales/pt';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -28,6 +30,8 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ChartComponent } from './components/chart/chart.component';
 import { ChartModule } from 'primeng/chart';
 import { AvatarComponent } from './shared/avatar/avatar/avatar.component';
+
+registerLocaleData(localePt);
 
 @NgModule({
   declarations: [
@@ -59,7 +63,9 @@ import { AvatarComponent } from './shared/avatar/avatar/avatar.component';
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
 
-    TaskService],
+    TaskService,
+    { provide: LOCALE_ID, useValue: 'pt-BR' },
+    { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' }],
   bootstrap: [AppComponent]
 })
 export class AppModule { }
